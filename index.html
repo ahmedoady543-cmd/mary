@@ -28,7 +28,6 @@ button,a.bt{font-family:inherit;cursor:pointer;touch-action:manipulation;color:i
 #ovl{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(26,11,31,calc(var(--ov)*.7)) 0%,rgba(26,11,31,calc(var(--ov)*.35)) 38%,rgba(26,11,31,calc(var(--ov)*1.25)) 100%);transition:background .8s ease}
 #vg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 50%,rgba(10,3,14,.55) 100%)}
 .fh{position:absolute;bottom:-40px;color:var(--glow);opacity:0;pointer-events:none;animation:fh linear infinite}@keyframes fh{0%{opacity:0;transform:translateY(0) rotate(0)}15%{opacity:.5}100%{opacity:0;transform:translateY(-95vh) rotate(30deg)}}
-#fog{position:absolute;inset:0;width:100%;height:100%;z-index:6;opacity:0;pointer-events:none;transition:opacity .7s ease;touch-action:none;will-change:opacity}#fog.on{opacity:1;pointer-events:auto}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
 #pages{position:absolute;inset:0;z-index:10}.pg{position:absolute;inset:0;display:none;overflow:hidden}.pg.on{display:block}
 #bar{position:absolute;top:0;left:0;right:0;height:3px;z-index:60;background:rgba(255,255,255,.15);pointer-events:none}#bar i{display:block;height:100%;width:100%;background:var(--glow);transform-origin:100% 50%;transform:scaleX(0);transition:transform .8s cubic-bezier(.22,.9,.2,1)}
@@ -46,8 +45,6 @@ button,a.bt{font-family:inherit;cursor:pointer;touch-action:manipulation;color:i
 #pg_gate .nm{top:25%}#pg_gate .sbt{top:50%}#pg_gate .gb{position:absolute;top:66%;inset-inline:0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*3.4)}#pg_gate .bt{width:68%}
 /* اعتذار */
 .ln{position:absolute;inset-inline:8%;text-align:center;font:700 calc(var(--u)*8)/1.55 'Aref Ruqaa',serif;text-shadow:0 2px 14px rgba(0,0,0,.8),0 0 30px rgba(0,0,0,.5);min-height:1.6em}.ln::after{content:"|";color:var(--glow);animation:bl .8s infinite}.ln.d::after{content:""}@keyframes bl{50%{opacity:0}}
-/* ضباب */
-#fgmsg{top:84%;font:400 calc(var(--u)*6)/1.6 'Scheherazade New',serif;opacity:0;transition:opacity 1.2s}#fgmsg.show{opacity:1}#fgp{top:90%;font:500 calc(var(--u)*3.6) 'Reem Kufi',sans-serif;letter-spacing:.14em;opacity:.8}
 /* فاتورة */
 .sr{position:absolute;inset-inline:7%;display:flex;align-items:center;gap:calc(var(--u)*3.4);padding:calc(var(--u)*3.6) calc(var(--u)*4);background:rgba(26,11,31,.55);border:1.5px solid rgba(255,232,207,.35);border-radius:calc(var(--u)*3.4);text-align:start;font:700 calc(var(--u)*5.2)/1.4 'Scheherazade New',serif;transition:background .4s,border-color .4s;min-height:calc(var(--u)*17);cursor:pointer}
 .sr i{flex:none;width:calc(var(--u)*8);height:calc(var(--u)*8);border-radius:50%;border:2px solid var(--rose);display:flex;align-items:center;justify-content:center;color:transparent;font:700 calc(var(--u)*5) sans-serif;font-style:normal;transition:.35s}
@@ -86,7 +83,6 @@ button,a.bt{font-family:inherit;cursor:pointer;touch-action:manipulation;color:i
 <body>
 <div id="app">
  <div id="bgw"><div id="bg1" class="fb"></div></div><div id="ovl"></div><div id="vg"></div><div id="hf"></div>
- <canvas id="fog"></canvas>
  <div id="pages"></div><canvas id="fx"></canvas>
  <div id="bar"><i></i></div><button id="snd" aria-label="الصوت">♪</button>
 </div>
@@ -97,7 +93,7 @@ const DATA={
  to:"ماري",
  nick:"أبو الدير",
  photo:"memory-mary.jpeg", // صورة خلفية الموقع
- photo2:"memory-mary.jpg",  // صورة الذكريات (كما هي بدون تغيير)
+ photo2:"memory-mary.jpg",  // صورة الذكريات
  wa:"9647700000000",
  lines:["أدري زعّلتج يا ماري…","وأدري الكلام لحاله ما يكفي…","بس ما أكدر أكمل يومي وأنتِ زعلانة مني."],
  sorry:["لأني تأخرت عليج","لأني ما سمعتج زين","لأني كلت كلام ما كان لازم","لأني ما حسّيت بزعلج بوقته","لأني خلّيتج تحسين بالوحدة"],
@@ -118,7 +114,7 @@ function sizeApp(){
  const h=window.innerHeight,u=(app.clientWidth||390)/100;
  document.documentElement.style.setProperty('--h',h+'px');
  document.documentElement.style.setProperty('--u',u+'px');
- fogSize();fxSize();
+ fxSize();
 }
 
 /* ---- تحميل صورة الخلفية ---- */
@@ -179,7 +175,7 @@ const swish=()=>nz(500,2600,.5,.14),tick=()=>tone(1500,.04,.08),ding=i=>{bell(66
 $('#snd').onclick=e=>{e.stopPropagation();muted=!muted;$('#snd').textContent=muted?'×':'♪';if(master)master.gain.value=muted?0:.62};
 
 /* ---- تنقل ---- */
-const PG={},ORDER=['gate','sorry1','fog','list','mem','prom','fin','ok'];
+const PG={},ORDER=['gate','sorry1','list','mem','prom','fin','ok'];
 let curId=null,busy=false,began=false,navGen=0;
 function mk(id,html){const el=document.createElement('div');el.className='pg';el.id='pg_'+id;el.innerHTML=html;pagesEl.appendChild(el);PG[id]={el,inited:false,ov:.62};return PG[id]}
 function setOv(v){app.style.setProperty('--ov',v)}
@@ -224,7 +220,7 @@ async function typeIn(el,t,sp=48,gen=navGen){el.classList.remove('d');el.textCon
 {const p=mk('gate',`<div class="t big nm mk" style="--d:.1"><span>${DATA.to}</span></div><div class="t sb sbt up" style="--d:.9">اكو شي أريد أكولج ياه…</div><div class="gb up" style="--d:1.4"><button class="bt" id="g1">اسمعيني</button><button class="bt g" id="g2">بدون صوت</button></div>`);p.ov=.5}
 
 /* 2 اعتذار */
-{const p=mk('sorry1',`<div class="kk">من ${DATA.from}</div>`+DATA.lines.map((_,i)=>`<div class="ln" id="ln${i}" style="top:${24+i*18}%"></div>`).join('')+`<div class="nx up" id="n1" style="--d:.2;opacity:0;pointer-events:none"><button class="bt" data-go="fog">كملي</button></div>`);p.ov=.72;
+{const p=mk('sorry1',`<div class="kk">من ${DATA.from}</div>`+DATA.lines.map((_,i)=>`<div class="ln" id="ln${i}" style="top:${24+i*18}%"></div>`).join('')+`<div class="nx up" id="n1" style="--d:.2;opacity:0;pointer-events:none"><button class="bt" data-go="list">كملي</button></div>`);p.ov=.72;
  p.enter=async(el,gen)=>{
   const n1=$('#n1',el);n1.style.opacity=0;n1.style.pointerEvents='none';
   for(let i=0;i<DATA.lines.length;i++){
@@ -235,112 +231,7 @@ async function typeIn(el,t,sp=48,gen=navGen){el.classList.remove('d');el.textCon
   if(gen===navGen){n1.style.opacity=1;n1.style.pointerEvents='auto'}
  }}
 
-/* 3 ضباب (محسّن وسريع بدون تعليق) */
-const fog=$('#fog'),fc=fog.getContext('2d',{willReadFrequently:true});
-let FW=0,FH=0,fogDone=false,fogMoves=0,fogDown=false,fogRaf=null,lastPt=null;
-
-function fogSize(){
- const d=Math.min(1.25,devicePixelRatio||1);
- FW=Math.max(10,Math.round(app.clientWidth*d));
- FH=Math.max(10,Math.round(app.clientHeight*d));
- fog.width=FW;fog.height=FH;
-}
-
-function fogFill(){
- fc.globalCompositeOperation='source-over';
- fc.clearRect(0,0,FW,FH);
- const g=fc.createLinearGradient(0,0,0,FH);
- g.addColorStop(0,'rgba(222,208,238,.96)');
- g.addColorStop(.5,'rgba(236,226,246,.97)');
- g.addColorStop(1,'rgba(210,196,230,.97)');
- fc.fillStyle=g;
- fc.fillRect(0,0,FW,FH);
- for(let i=0;i<26;i++){
-  const x=Math.random()*FW,y=Math.random()*FH,r=36+Math.random()*95;
-  const rg=fc.createRadialGradient(x,y,0,x,y,r);
-  rg.addColorStop(0,'rgba(255,255,255,.32)');
-  rg.addColorStop(1,'rgba(255,255,255,0)');
-  fc.fillStyle=rg;fc.beginPath();fc.arc(x,y,r,0,7);fc.fill();
- }
-}
-
-function fogCleared(){
- const img=fc.getImageData(0,0,FW,FH).data;
- let cleared=0,total=0;
- const stepX=Math.max(2,Math.floor(FW/20));
- const stepY=Math.max(2,Math.floor(FH/32));
- for(let y=0;y<FH;y+=stepY){
-  const row=y*FW*4;
-  for(let x=0;x<FW;x+=stepX){
-   total++;
-   if(img[row+x*4+3]<60)cleared++;
-  }
- }
- return total?cleared/total:0;
-}
-
-{const p=mk('fog',`<div class="kk">الزعل مثل الضباب</div><div class="t sb up" style="top:12%;--d:.2">امسحيه بإصبعج… وشوفي شنو وراه</div><div class="t sb" id="fgmsg">هذي ضحكتج… وهي كل شي عندي.</div><div class="t" id="fgp">٠٪</div><div class="nx up" id="n2" style="opacity:0;pointer-events:none;--d:.2"><button class="bt" data-go="list">كملي</button></div>`);p.ov=.18;
- p.init=el=>{
-  const eraseAt=(x1,y1,x2,y2)=>{
-   const rad=Math.max(38,FW*.13);
-   fc.globalCompositeOperation='destination-out';
-   fc.lineCap='round';fc.lineJoin='round';fc.lineWidth=rad*1.75;
-   fc.strokeStyle='rgba(0,0,0,1)';
-   fc.beginPath();fc.moveTo(x1,y1);fc.lineTo(x2,y2);fc.stroke();
-   const g=fc.createRadialGradient(x2,y2,0,x2,y2,rad);
-   g.addColorStop(0,'rgba(0,0,0,1)');
-   g.addColorStop(.65,'rgba(0,0,0,.9)');
-   g.addColorStop(1,'rgba(0,0,0,0)');
-   fc.fillStyle=g;fc.beginPath();fc.arc(x2,y2,rad,0,7);fc.fill();
-  };
-  const scheduleCheck=()=>{
-   if(fogRaf||fogDone)return;
-   fogRaf=requestAnimationFrame(()=>{
-    fogRaf=null;
-    if(fogDone)return;
-    const f=fogCleared();
-    const pct=Math.min(100,Math.round(f*115));
-    $('#fgp',el).textContent=pct.toString().replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])+'٪';
-    if(fogMoves%8===0)tick();
-    if(f>.54)doneFog(el);
-   });
-  };
-  const onMove=e=>{
-   if(!fogDown||fogDone)return;
-   const r=fog.getBoundingClientRect();
-   const x=(e.clientX-r.left)/r.width*FW;
-   const y=(e.clientY-r.top)/r.height*FH;
-   const px0=lastPt?lastPt.x:x;
-   const py0=lastPt?lastPt.y:y;
-   eraseAt(px0,py0,x,y);
-   lastPt={x,y};
-   fogMoves++;
-   if(fogMoves%5===0)scheduleCheck();
-  };
-  fog.addEventListener('pointerdown',e=>{
-   e.stopPropagation();fogDown=true;
-   try{fog.setPointerCapture(e.pointerId)}catch(_){}
-   const r=fog.getBoundingClientRect();
-   lastPt={x:(e.clientX-r.left)/r.width*FW,y:(e.clientY-r.top)/r.height*FH};
-   eraseAt(lastPt.x,lastPt.y,lastPt.x+.1,lastPt.y+.1);
-   fogMoves++;scheduleCheck();
-  });
-  fog.addEventListener('pointermove',e=>{e.stopPropagation();onMove(e)});
-  ['pointerup','pointercancel'].forEach(v=>fog.addEventListener(v,()=>{fogDown=false;lastPt=null;if(!fogDone)scheduleCheck()}));
- };
- function doneFog(el){
-  if(fogDone)return;fogDone=true;fogDown=false;lastPt=null;
-  fog.classList.remove('on');
-  $('#fgmsg',el).classList.add('show');$('#fgp',el).textContent='';
-  bell(880,.18,3);
-  for(let k=0;k<12;k++)heart(el,app.clientWidth*(.2+Math.random()*.6),app.clientHeight*.5);
-  setTimeout(()=>{$('#n2',el).style.opacity=1;$('#n2',el).style.pointerEvents='auto'},800);
- }
- p.enter=el=>{if(!fogDone){fogSize();fogFill();fog.classList.add('on');setOv(.1)}else fog.classList.remove('on')};
- p.leave=()=>{fogDown=false;lastPt=null;fog.classList.remove('on')};
-}
-
-/* 4 فاتورة */
+/* 3 فاتورة */
 {const p=mk('list',`<div class="kk">فاتورة اعتذاري</div><div class="t sb up" style="top:15%;--d:.1">اضغطي على كل بند إذا سامحتيني فيه</div>`+DATA.sorry.map((s,i)=>`<div class="sr up" data-i="${i}" style="top:${24+i*12.5}%;--d:${.2+i*.12}"><i>✓</i><span>${s}</span></div>`).join('')+`<div class="t" id="srm">كلشي انمسح… إلا حبي لج</div><div class="nx" id="n3" style="opacity:0;pointer-events:none"><button class="bt" data-go="mem">كملي</button></div>`);p.ov=.7;
  p.init=el=>{
   $$('.sr',el).forEach(r=>r.addEventListener('click',e=>{
@@ -359,7 +250,7 @@ function fogCleared(){
  };
 }
 
-/* 5 ذكرى */
+/* 4 ذكرى */
 {const p=mk('mem',`<div class="kk">ذكرى ما أنساها</div><div class="pol up" id="pol" style="--d:.3"><div><div class="pf"><div class="im" id="pim"><b id="pimb"></b></div><div class="cp">${DATA.memCap}</div></div><div class="pb">${DATA.memNote}</div></div></div><div class="t" id="mh">اضغطي على الصورة</div><div class="nx up" style="--d:1"><button class="bt" data-go="prom">كملي</button></div>`);p.ov=.55;
  p.init=el=>{
   const im=new Image();
@@ -382,7 +273,7 @@ function fogCleared(){
  };
 }
 
-/* 6 وعود */
+/* 5 وعود */
 {const p=mk('prom',`<div class="kk">وعودي لج</div><div class="t sb up" style="top:15%;--d:.1">اضغطي على كل وعد…</div>`+DATA.promises.map((q,i)=>`<div class="pc up" data-i="${i}" style="top:${25+i*21}%;--d:${.2+i*.15}"><div><div class="a"><small>${q[0]}</small></div><div class="b">${q[1]}</div></div></div>`).join('')+`<div class="nx" id="n4" style="opacity:0;pointer-events:none"><button class="bt" data-go="fin">كملي</button></div>`);p.ov=.72;
  p.init=el=>{
   $$('.pc',el).forEach(c=>c.addEventListener('click',e=>{
@@ -398,7 +289,7 @@ function fogCleared(){
  };
 }
 
-/* 7 السؤال */
+/* 6 السؤال */
 {const p=mk('fin',`<div class="t big up" style="top:11%;font-size:calc(var(--u)*24);--d:.1">${DATA.to}…</div><div class="t h2 q mk" style="--d:.5"><span>تقبلين تراضين<br><b style="color:var(--rose)">${DATA.nick}</b>؟</span></div><div id="fa" class="up" style="--d:1.2"><button class="bt" id="yes">أي أقبل ♥</button><button class="bt g" id="no">لا</button></div><div id="tt"></div><div id="wmsg">${DATA.waitMsg}</div><div id="wait" class="up" style="--d:1.8"><button id="wb">أحتاج وقتاً قليلاً</button></div>`);p.ov=.5;let mi=0,lastFlee=0;
  p.init=el=>{
   const no=$('#no',el),fa=$('#fa',el);
@@ -426,7 +317,7 @@ function fogCleared(){
 
 async function yes(){setMood('hope');happy();setOv(.34);for(let k=0;k<30;k++)heart(app,Math.random()*app.clientWidth,app.clientHeight*(.4+Math.random()*.4));confetti();launch(5);await wait(900);go('ok')}
 
-/* 8 شكر */
+/* 7 شكر */
 {const p=mk('ok',`<div class="t big t1 mk" style="--d:.1"><span>شكراً</span></div><div class="t h2 t2 mk" style="--d:.6"><span>يا ${DATA.to}… رضيتي علي</span></div><div class="t sb t3 up" style="--d:1.1">وعد… ما أزعلج ثانية.<br>أو على الأقل أحاول بجد 😄</div><div class="rw up" style="--d:1.6"><a class="bt" id="wl" target="_blank" rel="noopener">ردّي علي ♥</a><button class="bt g" id="rs">من البداية</button></div>`);p.ov=.4;
  p.init=el=>{
   $('#wl',el).href='https://wa.me/'+DATA.wa+'?text='+encodeURIComponent('رضيت عليك يا '+DATA.nick+' ♥');
