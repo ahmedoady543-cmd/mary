@@ -28,7 +28,7 @@ button,a.bt{font-family:inherit;cursor:pointer;touch-action:manipulation;color:i
 #ovl{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(26,11,31,calc(var(--ov)*.7)) 0%,rgba(26,11,31,calc(var(--ov)*.35)) 38%,rgba(26,11,31,calc(var(--ov)*1.25)) 100%);transition:background .8s ease}
 #vg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,transparent 50%,rgba(10,3,14,.55) 100%)}
 .fh{position:absolute;bottom:-40px;color:var(--glow);opacity:0;pointer-events:none;animation:fh linear infinite}@keyframes fh{0%{opacity:0;transform:translateY(0) rotate(0)}15%{opacity:.5}100%{opacity:0;transform:translateY(-95vh) rotate(30deg)}}
-#fog{position:absolute;inset:0;width:100%;height:100%;z-index:6;opacity:0;pointer-events:none;transition:opacity 1.4s;touch-action:none}#fog.on{opacity:1;pointer-events:auto}
+#fog{position:absolute;inset:0;width:100%;height:100%;z-index:6;opacity:0;pointer-events:none;transition:opacity .7s ease;touch-action:none;will-change:opacity}#fog.on{opacity:1;pointer-events:auto}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
 #pages{position:absolute;inset:0;z-index:10}.pg{position:absolute;inset:0;display:none;overflow:hidden}.pg.on{display:block}
 #bar{position:absolute;top:0;left:0;right:0;height:3px;z-index:60;background:rgba(255,255,255,.15);pointer-events:none}#bar i{display:block;height:100%;width:100%;background:var(--glow);transform-origin:100% 50%;transform:scaleX(0);transition:transform .8s cubic-bezier(.22,.9,.2,1)}
@@ -96,8 +96,8 @@ const DATA={
  from:"ديار",
  to:"ماري",
  nick:"أبو الدير",
- photo:"bg-mary.jpeg",       // صورة خلفية الموقع كاملة
- photo2:"memory-mary.jpg",  // صورة الذكريات داخل البطاقة
+ photo:"memory-mary.jpeg", // صورة خلفية الموقع
+ photo2:"memory-mary.jpg",  // صورة الذكريات (كما هي بدون تغيير)
  wa:"9647700000000",
  lines:["أدري زعّلتج يا ماري…","وأدري الكلام لحاله ما يكفي…","بس ما أكدر أكمل يومي وأنتِ زعلانة مني."],
  sorry:["لأني تأخرت عليج","لأني ما سمعتج زين","لأني كلت كلام ما كان لازم","لأني ما حسّيت بزعلج بوقته","لأني خلّيتج تحسين بالوحدة"],
@@ -235,53 +235,109 @@ async function typeIn(el,t,sp=48,gen=navGen){el.classList.remove('d');el.textCon
   if(gen===navGen){n1.style.opacity=1;n1.style.pointerEvents='auto'}
  }}
 
-/* 3 ضباب */
-const fog=$('#fog'),fc=fog.getContext('2d');let FW=0,FH=0,fogDone=false,fogMoves=0,fogDown=false;
-function fogSize(){const d=Math.min(1.6,devicePixelRatio||1);FW=Math.max(10,Math.round(app.clientWidth*d));FH=Math.max(10,Math.round(app.clientHeight*d));fog.width=FW;fog.height=FH}
+/* 3 ضباب (محسّن وسريع بدون تعليق) */
+const fog=$('#fog'),fc=fog.getContext('2d',{willReadFrequently:true});
+let FW=0,FH=0,fogDone=false,fogMoves=0,fogDown=false,fogRaf=null,lastPt=null;
+
+function fogSize(){
+ const d=Math.min(1.25,devicePixelRatio||1);
+ FW=Math.max(10,Math.round(app.clientWidth*d));
+ FH=Math.max(10,Math.round(app.clientHeight*d));
+ fog.width=FW;fog.height=FH;
+}
+
 function fogFill(){
- fc.globalCompositeOperation='source-over';fc.clearRect(0,0,FW,FH);
+ fc.globalCompositeOperation='source-over';
+ fc.clearRect(0,0,FW,FH);
  const g=fc.createLinearGradient(0,0,0,FH);
- g.addColorStop(0,'rgba(222,208,238,.96)');g.addColorStop(.5,'rgba(236,226,246,.97)');g.addColorStop(1,'rgba(210,196,230,.97)');
- fc.fillStyle=g;fc.fillRect(0,0,FW,FH);
- for(let i=0;i<70;i++){
-  const x=Math.random()*FW,y=Math.random()*FH,r=40+Math.random()*120;
+ g.addColorStop(0,'rgba(222,208,238,.96)');
+ g.addColorStop(.5,'rgba(236,226,246,.97)');
+ g.addColorStop(1,'rgba(210,196,230,.97)');
+ fc.fillStyle=g;
+ fc.fillRect(0,0,FW,FH);
+ for(let i=0;i<26;i++){
+  const x=Math.random()*FW,y=Math.random()*FH,r=36+Math.random()*95;
   const rg=fc.createRadialGradient(x,y,0,x,y,r);
-  rg.addColorStop(0,'rgba(255,255,255,.35)');rg.addColorStop(1,'rgba(255,255,255,0)');
+  rg.addColorStop(0,'rgba(255,255,255,.32)');
+  rg.addColorStop(1,'rgba(255,255,255,0)');
   fc.fillStyle=rg;fc.beginPath();fc.arc(x,y,r,0,7);fc.fill();
  }
 }
-function fogCleared(){let c=0,n=0;const sx=FW/18,sy=FH/32;for(let y=1;y<32;y++)for(let x=1;x<18;x++){const d=fc.getImageData(Math.floor(x*sx),Math.floor(y*sy),1,1).data;n++;if(d[3]<60)c++}return c/n}
+
+function fogCleared(){
+ const img=fc.getImageData(0,0,FW,FH).data;
+ let cleared=0,total=0;
+ const stepX=Math.max(2,Math.floor(FW/20));
+ const stepY=Math.max(2,Math.floor(FH/32));
+ for(let y=0;y<FH;y+=stepY){
+  const row=y*FW*4;
+  for(let x=0;x<FW;x+=stepX){
+   total++;
+   if(img[row+x*4+3]<60)cleared++;
+  }
+ }
+ return total?cleared/total:0;
+}
+
 {const p=mk('fog',`<div class="kk">الزعل مثل الضباب</div><div class="t sb up" style="top:12%;--d:.2">امسحيه بإصبعج… وشوفي شنو وراه</div><div class="t sb" id="fgmsg">هذي ضحكتج… وهي كل شي عندي.</div><div class="t" id="fgp">٠٪</div><div class="nx up" id="n2" style="opacity:0;pointer-events:none;--d:.2"><button class="bt" data-go="list">كملي</button></div>`);p.ov=.18;
  p.init=el=>{
-  const wipe=e=>{
-   if(!fogDown||fogDone)return;
-   const r=fog.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*FW,y=(e.clientY-r.top)/r.height*FH,rad=Math.max(36,FW*.125);
+  const eraseAt=(x1,y1,x2,y2)=>{
+   const rad=Math.max(38,FW*.13);
    fc.globalCompositeOperation='destination-out';
-   const g=fc.createRadialGradient(x,y,0,x,y,rad);
-   g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.6,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');
-   fc.fillStyle=g;fc.beginPath();fc.arc(x,y,rad,0,7);fc.fill();
-   fogMoves++;
-   if(fogMoves%6===0){
+   fc.lineCap='round';fc.lineJoin='round';fc.lineWidth=rad*1.75;
+   fc.strokeStyle='rgba(0,0,0,1)';
+   fc.beginPath();fc.moveTo(x1,y1);fc.lineTo(x2,y2);fc.stroke();
+   const g=fc.createRadialGradient(x2,y2,0,x2,y2,rad);
+   g.addColorStop(0,'rgba(0,0,0,1)');
+   g.addColorStop(.65,'rgba(0,0,0,.9)');
+   g.addColorStop(1,'rgba(0,0,0,0)');
+   fc.fillStyle=g;fc.beginPath();fc.arc(x2,y2,rad,0,7);fc.fill();
+  };
+  const scheduleCheck=()=>{
+   if(fogRaf||fogDone)return;
+   fogRaf=requestAnimationFrame(()=>{
+    fogRaf=null;
+    if(fogDone)return;
     const f=fogCleared();
     const pct=Math.min(100,Math.round(f*115));
     $('#fgp',el).textContent=pct.toString().replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d])+'٪';
-    tick();
-    if(f>.55)doneFog(el);
-   }
+    if(fogMoves%8===0)tick();
+    if(f>.54)doneFog(el);
+   });
   };
-  fog.addEventListener('pointerdown',e=>{e.stopPropagation();fogDown=true;try{fog.setPointerCapture(e.pointerId)}catch(_){}wipe(e)});
-  fog.addEventListener('pointermove',e=>{e.stopPropagation();wipe(e)});
-  ['pointerup','pointercancel'].forEach(v=>fog.addEventListener(v,()=>fogDown=false));
+  const onMove=e=>{
+   if(!fogDown||fogDone)return;
+   const r=fog.getBoundingClientRect();
+   const x=(e.clientX-r.left)/r.width*FW;
+   const y=(e.clientY-r.top)/r.height*FH;
+   const px0=lastPt?lastPt.x:x;
+   const py0=lastPt?lastPt.y:y;
+   eraseAt(px0,py0,x,y);
+   lastPt={x,y};
+   fogMoves++;
+   if(fogMoves%5===0)scheduleCheck();
+  };
+  fog.addEventListener('pointerdown',e=>{
+   e.stopPropagation();fogDown=true;
+   try{fog.setPointerCapture(e.pointerId)}catch(_){}
+   const r=fog.getBoundingClientRect();
+   lastPt={x:(e.clientX-r.left)/r.width*FW,y:(e.clientY-r.top)/r.height*FH};
+   eraseAt(lastPt.x,lastPt.y,lastPt.x+.1,lastPt.y+.1);
+   fogMoves++;scheduleCheck();
+  });
+  fog.addEventListener('pointermove',e=>{e.stopPropagation();onMove(e)});
+  ['pointerup','pointercancel'].forEach(v=>fog.addEventListener(v,()=>{fogDown=false;lastPt=null;if(!fogDone)scheduleCheck()}));
  };
  function doneFog(el){
-  if(fogDone)return;fogDone=true;fog.classList.remove('on');
+  if(fogDone)return;fogDone=true;fogDown=false;lastPt=null;
+  fog.classList.remove('on');
   $('#fgmsg',el).classList.add('show');$('#fgp',el).textContent='';
   bell(880,.18,3);
   for(let k=0;k<12;k++)heart(el,app.clientWidth*(.2+Math.random()*.6),app.clientHeight*.5);
-  setTimeout(()=>{$('#n2',el).style.opacity=1;$('#n2',el).style.pointerEvents='auto'},900);
+  setTimeout(()=>{$('#n2',el).style.opacity=1;$('#n2',el).style.pointerEvents='auto'},800);
  }
  p.enter=el=>{if(!fogDone){fogSize();fogFill();fog.classList.add('on');setOv(.1)}else fog.classList.remove('on')};
- p.leave=()=>fog.classList.remove('on');
+ p.leave=()=>{fogDown=false;lastPt=null;fog.classList.remove('on')};
 }
 
 /* 4 فاتورة */
